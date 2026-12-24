@@ -5,7 +5,7 @@
 就職活動の締切、面接の日程、選考の進み具合、企業ごとの情報を、1つの画面でまとめて管理するWebアプリです。
 自分の就職活動で「締切を見落とす」「どの企業がどの段階かわからなくなる」「マイページのURLやIDが散らばる」という不便を感じたので、自分用に作りました。
 
-**デモ URL**: 【記入：GitHub Pages の URL】
+**デモ URL**: [https://syn-zzz.github.io/Jobe/](https://syn-zzz.github.io/Jobe/)
 
 ---
 
@@ -61,8 +61,8 @@ GitHub Pages 版のデータは、開いたブラウザの中だけに保存さ�
 ## 使い方（ローカルで動かす）
 
 ```
-git clone 【記入：リポジトリの URL】
-cd 【記入：フォルダ名】
+git clone https://github.com/syn-zzz/Jobe.git
+cd Jobe
 ```
 
 `index.html` をブラウザで開くだけで動きます。
