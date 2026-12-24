@@ -56,6 +56,8 @@ html.m-mobile .tagline{font-size:11.5px;letter-spacing:.12em}
 .label.red{color:var(--red)} .label.amber{color:var(--amber)}
 .panel{background:var(--surface);border:0;border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .alert{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--red-soft);color:var(--red);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700}
+.demo-note{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--accent-soft);color:var(--accent);border-radius:10px;padding:10px 14px;font-size:13.5px;font-weight:700}
+.demo-note button{border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:8px;padding:4px 12px;font-size:13px;font-weight:700;white-space:nowrap}
 .alert button{border:1px solid var(--red);background:transparent;color:var(--red);border-radius:8px;padding:4px 12px;font-size:13px;font-weight:700}
 /* week panel */
 .week{background:var(--panel);color:var(--on-panel);border-radius:18px;padding:14px 12px 12px;display:flex;flex-direction:column;gap:10px}
@@ -390,6 +392,10 @@ html.m-pc .wrap,html.m-pc .appbar-in{max-width:960px}
 
 <div class="wrap">
   <section class="view" id="v-home" aria-label="ホーム">
+    <div class="demo-note" id="demoNote" hidden>
+      <span>架空のデモ企業を表示しています。自分で使うときは消してから始めてください。</span>
+      <button type="button" id="demoClear">デモを消して始める</button>
+    </div>
     <div id="alert"></div>
     <section class="week" id="week" aria-label="今週のカレンダー"></section>
     <div class="bento" id="bento"></div>
@@ -692,6 +698,72 @@ let flows = [];
 let state = {flowKind:(()=>{ try{ return localStorage.getItem("jobe-flowKind") || "main"; }catch(e){ return "main"; } })(), cmpQ:"", cmpSort:"", coQ:"", tab:"home", kind:"all", q:"", showDone:false, calMonth:null, selDay:null};
 let editing = null;
 
+/* ---------- デモデータ（Claudeの外で初めて開いたときだけ入る。企業はすべて架空） ---------- */
+function seedDemo(){
+  const t0 = new Date();
+  const D = n => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+  const now = t0.toISOString();
+  let k = 0; const id = p => p + "demo" + (++k);
+  const CO = {sol:"株式会社ソラリス商事", min:"ミナトデジタル株式会社", aob:"あおば食品株式会社", har:"株式会社ハルカ設計", nor:"ノースウィンド銀行", tsu:"株式会社ツバサ旅行"};
+  const E = (o) => ({id:id("e"), kind:"main", step:"その他", date:D(0), time:"", status:"未着手", pri:"B", url:"", memo:"", createdAt:now,
+    workDate:"", workTime:"", openDate:"", openTime:"", gcalOpenId:"", gcalId:"", gcalWorkId:"", gcalHoldId:"",
+    holdStart:"", holdEnd:"", holdTimeS:"", holdTimeE:"", holdManual:"", holdState:"", holds:[], ...o});
+  entries = [
+    E({company:CO.nor, kind:"event", step:"説明会", date:D(0), time:"18:00", pri:"C", memo:"オンライン説明会（デモ）"}),
+    E({company:CO.har, kind:"event", step:"説明会", date:D(1), time:"13:00", pri:"B", memo:"本社で対面開催（デモ）"}),
+    E({company:CO.sol, kind:"main", step:"面接", date:D(2), time:"14:00", status:"準備中", pri:"S", memo:"一次面接・オンライン。ガクチカを3分で話せるように（デモ）"}),
+    E({company:CO.min, kind:"main", step:"ES提出", date:D(3), time:"23:59", status:"準備中", pri:"A", workDate:D(0), workTime:"20:00", memo:"設問：入社後に挑戦したいこと 400字（デモ）"}),
+    E({company:CO.aob, kind:"intern", step:"エントリー", date:D(5), time:"12:00", pri:"B", memo:"夏の3日間インターン（デモ）",
+       holds:[{s:D(20), e:D(22), ts:"10:00", te:"17:00", gid:""}]}),
+    E({company:CO.min, kind:"main", step:"Webテスト", date:D(6), time:"23:59", pri:"A", openDate:D(-1), memo:"玉手箱形式（デモ）"}),
+    E({company:CO.har, kind:"main", step:"グループディスカッション", date:D(9), time:"10:00", pri:"B"}),
+    E({company:CO.aob, kind:"intern", step:"ES提出", date:D(-3), status:"結果待ち", pri:"B"}),
+    E({company:CO.sol, kind:"main", step:"ES提出", date:D(-10), status:"通過", pri:"S"}),
+    E({company:CO.tsu, kind:"main", step:"面接", date:D(-6), time:"11:00", status:"不通過", pri:"D"})
+  ];
+  for (const e of entries) e.holdState = holdState(e, entries);
+  const P = PRESET_FIELDS.map((f, i) => ({id:"fdemo" + i, ...f, desc:"", order:i + 1}));
+  fields = P;
+  const V = a => Object.fromEntries(P.map((f, i) => [f.id, a[i] == null ? "" : String(a[i])]));
+  const C = (key, pri, vals, memo) => ({id:id("c"), name:CO[key], pri, url:"https://example.com/mypage", loginId:"demo-user", memo, vals:V(vals),
+    aiVals:{}, aiSrc:{}, aiMeta:{}, siteUrls:[], createdAt:now});
+  companies = [
+    C("sol", "S", [620, 25.5, 125, 20, "東京", "週2回まで", "住宅手当・社員食堂"], "総合商社。面接は2回＋最終（デモ）"),
+    C("min", "A", [560, 26, 128, 15, "東京・大阪", "フルリモート可", "資格取得支援"], "IT。Webテストの結果が早い（デモ）"),
+    C("aob", "B", [480, 23.5, 120, 12, "埼玉", "なし", "社員割引・寮あり"], "食品メーカー。インターン参加者は早期選考あり（デモ）"),
+    C("har", "B", [510, 24, 122, 25, "神奈川", "週1回", "退職金制度"], "設計事務所。GDが選考の山場（デモ）"),
+    C("nor", "C", [530, 22.5, 124, 18, "全国転勤あり", "なし", "家賃補助"], "地方銀行（デモ）"),
+    C("tsu", "D", [450, 22, 115, 22, "東京", "なし", "旅行補助"], "一次面接で不通過（デモ）")
+  ];
+  const F = (key, kind, cur, end) => ({id:id("fl"), company:CO[key], kind, stages:fixLast(kind, FLOW_TPL[kind]), cur, end:end || "", createdAt:now, updatedAt:now});
+  flows = [F("sol", "main", 3), F("min", "main", 1), F("har", "main", 0), F("aob", "intern", 1), F("min", "intern", FLOW_TPL.intern.length), F("tsu", "main", 3, "ng")];
+  try{
+    store.persist();
+    localStorage.setItem(LS+"-co", JSON.stringify(companies));
+    localStorage.setItem(LS+"-fields", JSON.stringify(fields));
+    localStorage.setItem(LS+"-flows", JSON.stringify(flows));
+    localStorage.setItem(LS+"-demo", "1");
+    localStorage.setItem(LS+"-demo-done", "1");
+  }catch(e){}
+}
+function showDemoNote(){
+  let on = false; try{ on = store.mode === "local" && localStorage.getItem(LS+"-demo") === "1"; }catch(e){}
+  $("#demoNote").hidden = !on;
+}
+function clearDemo(){
+  entries = entries.filter(e => !String(e.id).includes("demo"));
+  companies = companies.filter(c => !String(c.id).includes("demo"));
+  flows = flows.filter(f => !String(f.id).includes("demo"));
+  try{
+    store.persist();
+    localStorage.setItem(LS+"-co", JSON.stringify(companies));
+    localStorage.setItem(LS+"-flows", JSON.stringify(flows));
+    localStorage.removeItem(LS+"-demo");
+  }catch(e){}
+  showDemoNote(); render();
+  toast("デモの企業を消しました。比較の項目は残してあります");
+}
+
 /* ---------- storage ---------- */
 const LS = "shukatsu-entries-v1";
 const store = {
@@ -741,6 +813,9 @@ const store = {
     try{ fields = JSON.parse(localStorage.getItem(LS+"-fields") || "[]"); }catch(e){ fields = []; }
     try{ aiSettings = JSON.parse(localStorage.getItem(LS+"-ai") || "{}"); }catch(e){ aiSettings = {}; }
     try{ flows = JSON.parse(localStorage.getItem(LS+"-flows") || "[]"); }catch(e){ flows = []; }
+    let demoDone = false; try{ demoDone = !!localStorage.getItem(LS+"-demo-done"); }catch(e){}
+    if (!demoDone && !entries.length && !companies.length && !flows.length) seedDemo();
+    showDemoNote();
     fillAiPrompt();
     setNote(); render(); renderFb();
   },
@@ -2120,6 +2195,7 @@ $("#modePc").onclick = () => setMode("pc");
 $("#modeSp").onclick = () => setMode("mobile");
 window.addEventListener("resize", () => { if (!viewMode) applyMode(null); });
 
+$("#demoClear").onclick = clearDemo;
 setInterval(tick, 1000);
 setInterval(render, 60000);
 state.tab = TAB_HASH[location.hash.slice(1)] ? location.hash.slice(1) : "home";
